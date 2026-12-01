@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06111e"><title>Akash's DriveLog</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/drivelog-icon.svg">
+<style>
+:root{--bg:#050d17;--panel:#0b1828;--line:#1d344c;--gold:#ffbd32;--cyan:#42d9ed;--mint:#64e2c2;--txt:#e8f2fb;--muted:#8ea2b6;--red:#ff6575}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10243a 0,#050d17 55%);color:var(--txt);font:14px system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#071321ee;border-bottom:1px solid var(--line);padding:13px max(16px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;backdrop-filter:blur(12px)}
+.brand{font-weight:900;letter-spacing:1.5px;color:var(--cyan);font-size:19px}.brand b{color:var(--gold)}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#12243a;color:var(--txt);border-radius:10px;padding:10px 13px;font-weight:700}button.primary{background:linear-gradient(120deg,#f2a91e,#ffd35c);color:#17130a;border:0}button.active{border-color:var(--gold);color:var(--gold)}button.danger{color:var(--red)}.wrap{max-width:1180px;margin:auto;padding:20px 16px 60px}.nav{display:flex;gap:8px;flex-wrap:wrap}.status{font-size:12px;color:var(--mint);border:1px solid #235a53;padding:8px 11px;border-radius:30px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.metric,.panel{background:linear-gradient(145deg,#0c1b2c,#081321);border:1px solid var(--line);border-radius:16px;padding:16px}.metric small,.muted{color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:7px}.panel{margin:14px 0}.panel h2{font-size:17px;color:var(--gold);margin:0 0 14px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{color:#a9bdcf;font-size:11px;font-weight:800;letter-spacing:.6px}input,select,textarea{width:100%;background:#06111e;border:1px solid #29425b;border-radius:9px;color:var(--txt);padding:12px;min-width:0}textarea{min-height:70px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tabs{display:none}.tabs.show{display:block}.vehicle{display:flex;gap:8px;flex-wrap:wrap}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--cyan);font-size:11px}td{font-size:13px}.empty{color:var(--muted);padding:18px;text-align:center}.notice{padding:11px;border-radius:10px;background:#14253a;color:#c6d8e8;margin-top:12px;white-space:pre-wrap}.notice.err{border:1px solid #8e3944;color:#ff9ba5}.notice.ok{border:1px solid #286b5b;color:#8ef0d4}
+@media(max-width:720px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.wrap{padding:14px 11px 40px}.metric strong{font-size:20px}.nav button{flex:1}}
+</style></head><body>
+<header><div class="brand"><b>AKASH</b> DRIVELOG <small style="display:block;font-size:8px;color:#7c91a8;letter-spacing:1px">PERSONAL VEHICLE JOURNAL</small></div><div class="nav"><span id="syncState" class="status">NOT CONNECTED</span><button onclick="syncNow()">↻ SYNC CLOUD</button></div></header>
+<main class="wrap">
+<div class="nav" id="mainNav"><button class="active" data-tab="home">HOME</button><button data-tab="journeys">HISTORY</button><button data-tab="fuel">FUEL</button><button data-tab="maintenance">MAINTENANCE</button><button data-tab="fleet">FLEET</button></div>
+<section id="home" class="tabs show">
+<div class="vehicle" id="vehicleChoices"></div>
+<div class="grid"><div class="metric"><small>TOTAL KM</small><strong id="totalKm">0.0</strong></div><div class="metric"><small>CAR KM</small><strong id="carKm">0.0</strong></div><div class="metric"><small>BIKE KM</small><strong id="bikeKm">0.0</strong></div><div class="metric"><small>JOURNEYS</small><strong id="tripCount">0</strong></div></div>
+<div class="panel"><h2>LOG NEW JOURNEY</h2><form id="journeyForm"><div class="fields">
+<div class="field"><label>DATE</label><input id="jDate" type="date" required></div><div class="field"><label>VEHICLE</label><select id="jVehicle"><option>Car Mode</option><option>Unicorn</option><option>Activa</option><option>Other Bike</option></select></div>
+<div class="field full"><label>TRIP / ROUTE NAME</label><input id="jName" placeholder="E.g. Office commute"></div>
+<div class="field"><label>START PLACE</label><input id="jStart" placeholder="Kadambathur"></div><div class="field"><label>DESTINATION</label><input id="jEnd" placeholder="Chennai"></div>
+<div class="field full"><label>VIA STOPS (SEPARATE WITH COMMAS)</label><input id="jVia" placeholder="Tiruvallur, Poonamallee"></div>
+<div class="field"><label>DISTANCE (KM)</label><input id="jDistance" type="number" min="0" step="0.1" placeholder="e.g. 26" required></div><div class="field"><label>START ODOMETER (OPTIONAL)</label><input id="jOdoStart" type="number" step="0.1"></div>
+<div class="field"><label>END ODOMETER (OPTIONAL)</label><input id="jOdoEnd" type="number" step="0.1"></div><div class="field"><label>ROUND TRIP</label><select id="jRound"><option value="false">One way</option><option value="true">Round trip</option></select></div>
+<div class="field full"><label>NOTES</label><textarea id="jNotes" placeholder="Optional notes"></textarea></div>
+</div><div class="actions"><button class="primary" type="submit">SAVE JOURNEY</button><button type="reset">CLEAR</button></div></form><div id="journeyMsg"></div></div>
+</section>
+<section id="journeys" class="tabs"><div class="panel"><h2>JOURNEY HISTORY</h2><div class="field"><label>FILTER</label><input id="historyFilter" placeholder="Search date, vehicle, trip, route..." oninput="renderHistory()"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Trip</th><th>Route</th><th>KM</th><th>Type</th></tr></thead><tbody id="historyBody"></tbody></table></div></div></section>
+<section id="fuel" class="tabs"><div class="panel"><h2>FUEL LOG</h2><form id="fuelForm"><div class="fields"><div class="field"><label>DATE</label><input id="fDate" type="date" required></div><div class="field"><label>VEHICLE</label><select id="fVehicle"><option>Car Mode</option><option>Unicorn</option><option>Activa</option><option>Other Bike</option></select></div><div class="field"><label>LITRES</label><input id="fLitres" type="number" step="0.01" required></div><div class="field"><label>RATE / LITRE (₹)</label><input id="fRate" type="number" step="0.01" required></div><div class="field"><label>TOTAL COST (₹)</label><input id="fCost" type="number" step="0.01"></div><div class="field"><label>ODOMETER</label><input id="fOdo" type="number" step="0.1"></div></div><div class="actions"><button class="primary">SAVE FUEL LOG</button></div></form><div id="fuelMsg"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Rate</th><th>Cost</th></tr></thead><tbody id="fuelBody"></tbody></table></div></div></section>
+<section id="maintenance" class="tabs"><div class="panel"><h2>MAINTENANCE LOG</h2><form id="mForm"><div class="fields"><div class="field"><label>DATE</label><input id="mDate" type="date" required></div><div class="field"><label>VEHICLE</label><select id="mVehicle"><option>Car Mode</option><option>Unicorn</option><option>Activa</option><option>Other Bike</option></select></div><div class="field"><label>SERVICE / WORK</label><input id="mService" required placeholder="Oil change, service..."></div><div class="field"><label>COST (₹)</label><input id="mCost" type="number" step="0.01"></div><div class="field"><label>ODOMETER</label><input id="mOdo" type="number" step="0.1"></div><div class="field"><label>NEXT SERVICE INTERVAL (KM)</label><input id="mInterval" type="number"></div><div class="field full"><label>NOTES</label><textarea id="mNotes"></textarea></div></div><div class="actions"><button class="primary">SAVE MAINTENANCE</button></div></form><div id="mMsg"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Cost</th><th>Odometer</th></tr></thead><tbody id="mBody"></tbody></table></div></div></section>
+<section id="fleet" class="tabs"><div class="panel"><h2>FLEET</h2><form id="fleetForm"><div class="fields"><div class="field"><label>VEHICLE NAME</label><input id="fleetName" required placeholder="Vehicle name"></div><div class="field"><label>TYPE</label><select id="fleetType"><option>Car</option><option>Bike</option><option>Scooter</option></select></div></div><div class="actions"><button class="primary">ADD VEHICLE</button></div></form><div id="fleetMsg"></div><div id="fleetList" class="vehicle"></div></div></section>
+<div id="globalMsg"></div>
+</main>
+<script>
+const DEFAULT_API='https://script.google.com/macros/s/AKfycbwUbcyGy-OR3SB0tVljAHjbtwt-4_4tXTckgHt-p6DfLacAIr3-4kILrjuQXxDtXs8Q/exec';
+let apiUrl=localStorage.getItem('akash_drivelog_api')||DEFAULT_API;
+let db={journeys:[],fuel:[],maintenance:[],fleet:[]};
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+['jDate','fDate','mDate'].forEach(id=>$(id).value=today);
+function msg(id,text,ok=false){$(id).innerHTML='<div class="notice '+(ok?'ok':'err')+'">'+esc(text)+'</div>'}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function apiGet(){
+ return new Promise((resolve,reject)=>{
+  if(!apiUrl)return reject(Error('Apps Script Web App URL is missing.'));
+  const cb='dlcb'+Date.now()+Math.random().toString(36).slice(2);
+  const s=document.createElement('script');let timer=setTimeout(()=>done(Error('Cloud read timed out.')),25000);
+  function done(err,data){clearTimeout(timer);delete window[cb];s.remove();err?reject(err):resolve(data)}
+  window[cb]=d=>done(null,d);s.onerror=()=>done(Error('Google Apps Script endpoint returned a script loading error.'));
+  s.src=apiUrl+(apiUrl.includes('?')?'&':'?')+'callback='+cb;s.async=true;document.head.appendChild(s);
+ });
+}
+async function apiPost(type,payload){
+ const r=await fetch(apiUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type,payload})});
+ return r;
+}
+async function syncNow(){
+ $('syncState').textContent='SYNCING…';
+ try{const d=await apiGet();if(!d||d.status!=='success')throw Error(d?.message||'Unexpected response');db=d;render();$('syncState').textContent='SHEETS CONNECTED';msg('globalMsg','Cloud data loaded successfully.',true)}
+ catch(e){$('syncState').textContent='SYNC FAILED';msg('globalMsg',e.message)}
+}
+async function save(type,payload,msgId){
+ try{await apiPost(type,payload);msg(msgId,'Saved to the cloud. Refreshing data…',true);await new Promise(r=>setTimeout(r,700));await syncNow()}
+ catch(e){msg(msgId,e.message)}
+}
+$('journeyForm').onsubmit=e=>{e.preventDefault();const d={id:String(Date.now()),date:$('jDate').value,vehicle:$('jVehicle').value,tripName:$('jName').value,startPlace:$('jStart').value,destination:$('jEnd').value,stops:$('jVia').value.split(',').map(x=>x.trim()).filter(Boolean),distance:Number($('jDistance').value),startOdo:$('jOdoStart').value,endOdo:$('jOdoEnd').value,roundTrip:$('jRound').value==='true',notes:$('jNotes').value};save('journey_add',d,'journeyMsg');};
+$('fuelForm').onsubmit=e=>{e.preventDefault();const litres=Number($('fLitres').value),rate=Number($('fRate').value);save('fuel_add',{date:$('fDate').value,vehicle:$('fVehicle').value,liters:litres,rate,cost:Number($('fCost').value)||litres*rate,odo:$('fOdo').value},'fuelMsg')};
+$('mForm').onsubmit=e=>{e.preventDefault();save('maintenance_add',{date:$('mDate').value,vehicle:$('mVehicle').value,service:$('mService').value,cost:$('mCost').value,odo:$('mOdo').value,interval:$('mInterval').value,notes:$('mNotes').value},'mMsg')};
+$('fleetForm').onsubmit=e=>{e.preventDefault();save('fleet_add',{name:$('fleetName').value,type:$('fleetType').value},'fleetMsg')};
+function render(){const js=db.journeys||[],total=js.reduce((a,x)=>a+(+x.distance||0),0);$('totalKm').textContent=total.toFixed(1);$('carKm').textContent=js.filter(x=>/car/i.test(x.vehicle)).reduce((a,x)=>a+(+x.distance||0),0).toFixed(1);$('bikeKm').textContent=js.filter(x=>!/car/i.test(x.vehicle)).reduce((a,x)=>a+(+x.distance||0),0).toFixed(1);$('tripCount').textContent=js.length;renderHistory();$('fuelBody').innerHTML=(db.fuel||[]).slice().reverse().map(x=>`<tr><td>${esc(x.Date)}</td><td>${esc(x.Vehicle)}</td><td>${esc(x.Liters)}</td><td>₹${esc(x['Rate / L'])}</td><td>₹${esc(x['Total Cost'])}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No fuel logs</td></tr>';$('mBody').innerHTML=(db.maintenance||[]).slice().reverse().map(x=>`<tr><td>${esc(x.Date)}</td><td>${esc(x.Vehicle)}</td><td>${esc(x.Service)}</td><td>₹${esc(x['Cost (INR)'])}</td><td>${esc(x.Odometer)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No maintenance logs</td></tr>';$('fleetList').innerHTML=(db.fleet||[]).map(x=>`<button>${esc(x.Vehicle)} · ${esc(x.Type)}</button>`).join('')||'<span class="muted">Default vehicles: Car Mode, Unicorn, Activa, Other Bike</span>'}
+function renderHistory(){const q=($('historyFilter').value||'').toLowerCase();const rows=(db.journeys||[]).filter(x=>[x.date,x.vehicle,x.tripName,x.startPlace,x.destination,(x.stops||[]).join(' ')].join(' ').toLowerCase().includes(q)).slice().reverse();$('historyBody').innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.vehicle)}</td><td>${esc(x.tripName)}</td><td>${esc(x.startPlace)} → ${esc(x.destination)}${x.stops?.length?' · VIA '+esc(x.stops.join(' → ')):''}</td><td>${Number(x.distance||0).toFixed(1)}</td><td>${x.roundTrip?'Round trip':'One way'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No journeys found</td></tr>'}
+document.querySelectorAll('#mainNav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mainNav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabs').forEach(x=>x.classList.toggle('show',x.id===b.dataset.tab))});
+$('vehicleChoices').innerHTML=['Car Mode','Unicorn','Activa','Other Bike'].map((v,i)=>`<button onclick="$('jVehicle').value='${v}'">${['🚗','🏍️','🛵','🚲'][i]} ${v}</button>`).join('');
+// Use the configured Apps Script Web App endpoint.
+syncNow();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+</script></body></html>
